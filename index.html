@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="emerald" data-orientation="portrait">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Blackjack" />
+  <meta name="theme-color" content="#0d4a32" id="metaThemeColor" />
+  <title>Monte Carlo Blackjack</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./css/styles.css?v=5" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Casino Rail Bar -->
+    <header class="top-rail">
+      <div class="rail-left">
+        <button id="btnLobby" class="rail-pill rail-btn" type="button" title="Game Modes & VIP Rooms">
+          <span class="rail-ico">☰</span>
+          <span id="railRoomName">Main Floor</span>
+        </button>
+      </div>
+
+      <div class="rail-center">
+        <button id="btnBankroll" class="bankroll-pill" type="button" title="Stats & Rebuy">
+          <span class="chip-dot"></span>
+          <span id="bankrollValue">$1,000</span>
+        </button>
+      </div>
+
+      <div class="rail-right">
+        <button id="btnQuickGuide" class="rail-icon-btn" type="button" aria-label="Rule Guide" title="Rules & Situations">?</button>
+        <button id="btnSettings" class="rail-icon-btn" type="button" aria-label="Settings" title="Settings">⚙</button>
+      </div>
+    </header>
+
+    <!-- Main Felt Table Viewport -->
+    <main class="table-stage" id="tableStage">
+      <!-- Subtle curved mahogany / leather top rail arc + physical corner props -->
+      <div class="table-arc-rail" aria-hidden="true"></div>
+
+      <!-- Top-Left Discard Tray -->
+      <div class="discard-widget" id="discardWidget" title="Discard Tray" aria-hidden="true">
+        <div class="discard-tray-base">
+          <div class="discard-stack" id="discardStack"></div>
+        </div>
+      </div>
+
+      <!-- Top-Right Angled Wooden Dealing Shoe -->
+      <div class="shoe-widget" id="shoeWidget" title="Dealing Shoe &amp; Cut Card">
+        <div class="shoe-angled">
+          <div class="shoe-wood-shell">
+            <div class="shoe-card-mouth" id="shoeCardMouth"></div>
+            <div class="shoe-lip"></div>
+          </div>
+        </div>
+        <div class="shoe-meter">
+          <div class="shoe-body">
+            <div class="shoe-stack" id="shoeStack"></div>
+            <div class="cut-card-line" id="cutCardLine"></div>
+          </div>
+          <span class="shoe-label" id="shoeLabel">6D</span>
+        </div>
+      </div>
+
+      <!-- Subtle table info strip (centered between discard pile and shoe) -->
+      <div class="table-subbar">
+        <span id="activeModeTag" class="mode-tag">Vegas Strip · S17 · 3:2</span>
+        <span id="strategyPill" class="strategy-pill hidden">HINT: HIT</span>
+      </div>
+
+      <!-- Dealer Area -->
+      <section class="dealer-zone" aria-label="Dealer hand">
+        <div class="dealer-score-wrap">
+          <span id="dealerScore" class="score-pill score-dealer hidden">0</span>
+        </div>
+        <div id="dealerCards" class="cards-row dealer-cards"></div>
+      </section>
+
+      <!-- Felt Semicircular Casino Markings & Betting / Outcome Zone -->
+      <section class="felt-center">
+        <div class="felt-arc-text">
+          <div id="feltBanner" class="felt-banner">BLACKJACK PAYS 3 TO 2</div>
+          <div id="feltSub" class="felt-sub">DEALER STANDS ON ALL 17s</div>
+        </div>
+
+        <!-- Outcome Toast / Unlock Banner -->
+        <div id="outcomeBanner" class="outcome-banner hidden" role="status" aria-live="polite">
+          <div id="outcomeHeadline" class="outcome-headline"></div>
+          <div id="outcomeDelta" class="outcome-delta"></div>
+        </div>
+
+        <!-- Betting Circle + Optional Side Bet Circles -->
+        <div class="bet-circles-row" id="betCirclesRow">
+          <button id="sideBetPP" class="side-bet-circle hidden" type="button" data-side="pp">
+            <span class="sb-label">PP</span>
+            <span id="sideBetPPVal" class="sb-val">$0</span>
+          </button>
+
+          <div class="main-bet-circle" id="mainBetCircle">
+            <div id="betChipStack" class="bet-chip-stack"></div>
+            <div id="betAmountPill" class="bet-amount-pill">$25</div>
+            <div id="insChipBadge" class="ins-chip-badge hidden">INS $0</div>
+          </div>
+
+          <button id="sideBet213" class="side-bet-circle hidden" type="button" data-side="p3">
+            <span class="sb-label">21+3</span>
+            <span id="sideBet213Val" class="sb-val">$0</span>
+          </button>
+        </div>
+
+        <div id="sideBetToast" class="side-bet-toast hidden"></div>
+      </section>
+
+      <!-- Player Hand(s) Area (supports 1 to 4 split hands cleanly) -->
+      <section class="player-zone" id="playerZone" aria-label="Player hands">
+        <div id="playerHandsContainer" class="player-hands-container"></div>
+      </section>
+
+      <!-- Bottom Controls Area (Betting Tray / Insurance Prompt / Action Buttons / Next Hand) -->
+      <section class="controls-dock" id="controlsDock">
+        <!-- BETTING CONTROLS -->
+        <div id="bettingControls" class="controls-group">
+          <div class="chip-tray" id="chipTray"></div>
+          <div class="bet-actions-row">
+            <button id="btnClearBet" class="ctrl-btn ctrl-ghost" type="button">Clear</button>
+            <button id="btnRebet" class="ctrl-btn ctrl-ghost" type="button">Rebet</button>
+            <button id="btnHalf" class="ctrl-btn ctrl-ghost" type="button">½</button>
+            <button id="btnDeal" class="ctrl-btn ctrl-primary" type="button">Deal</button>
+          </div>
+          <div class="limits-caption" id="limitsCaption">Min $5 · Max $250</div>
+        </div>
+
+        <!-- INSURANCE / EVEN MONEY PROMPT -->
+        <div id="insuranceControls" class="controls-group hidden">
+          <div class="prompt-title" id="insuranceTitle">Dealer Shows Ace — Take Insurance?</div>
+          <div class="prompt-sub" id="insuranceSub">Half bet side wager pays 2:1 if Dealer has Blackjack</div>
+          <div class="prompt-btn-row">
+            <button id="btnInsNo" class="ctrl-btn ctrl-ghost" type="button">No Thanks</button>
+            <button id="btnInsYes" class="ctrl-btn ctrl-primary" type="button">Insurance</button>
+          </div>
+        </div>
+
+        <!-- PLAYER TURN ACTION BUTTONS -->
+        <div id="actionControls" class="controls-group hidden">
+          <div class="action-grid" id="actionGrid">
+            <button id="btnHit" class="act-btn act-hit" type="button">Hit</button>
+            <button id="btnStand" class="act-btn act-stand" type="button">Stand</button>
+            <button id="btnDouble" class="act-btn act-double" type="button">Double</button>
+            <button id="btnSplit" class="act-btn act-split" type="button">Split</button>
+          </div>
+          <button id="btnSurrender" class="surrender-btn hidden" type="button">Late Surrender (Recover 50%)</button>
+        </div>
+
+        <!-- ROUND OVER CONTROLS -->
+        <div id="roundOverControls" class="controls-group hidden">
+          <div class="prompt-btn-row">
+            <button id="btnChangeBet" class="ctrl-btn ctrl-ghost" type="button">Change Bet</button>
+            <button id="btnNewHand" class="ctrl-btn ctrl-primary" type="button">Deal Again</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Subtle iOS Safari Offline Install Banner (hidden automatically when standalone) -->
+      <div id="installBanner" class="install-banner hidden" role="note">
+        <span id="installText">Tap <strong>Share ↑</strong> → <strong>Add to Home Screen</strong> to play offline forever</span>
+        <button id="btnDismissInstall" class="install-close" type="button" aria-label="Dismiss">×</button>
+      </div>
+    </main>
+
+    <!-- Notification Toast (e.g., Shuffling / Room Unlocked / Free Rebuy) -->
+    <div id="toast" class="floating-toast hidden" role="status"></div>
+
+    <!-- Hardware-composited Flying FX Layer (chip flights, payout cascade, discard sweeps) -->
+    <div id="fxLayer" class="fx-layer" aria-hidden="true"></div>
+
+    <!-- ============ LOBBY / GAME MODE & VIP ROOMS MODAL ============ -->
+    <div id="lobbyModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="lobbyTitle">
+      <div class="modal-sheet modal-sheet-tall">
+        <div class="modal-header">
+          <div>
+            <h1 id="lobbyTitle" class="modal-title">Monte Carlo Blackjack</h1>
+            <p class="modal-subtitle">100% Local · No Ads · Offline Ready</p>
+          </div>
+          <button id="btnCloseLobby" class="modal-close" type="button" aria-label="Resume table">×</button>
+        </div>
+
+        <div class="modal-scroll">
+          <!-- VIP Bankroll Progression Strip -->
+          <div class="progression-card">
+            <div class="prog-top">
+              <div>
+                <div class="prog-label">Bankroll</div>
+                <div class="prog-money" id="lobbyBankroll">$1,000</div>
+              </div>
+              <div class="prog-right">
+                <div class="prog-label">Peak</div>
+                <div class="prog-peak" id="lobbyPeak">$1,000</div>
+              </div>
+            </div>
+            <div class="prog-bar-wrap">
+              <div class="prog-bar-fill" id="progBarFill" style="width: 40%;"></div>
+            </div>
+            <div class="prog-caption" id="progCaption">Next Room: Velvet Lounge at $2,500 peak</div>
+          </div>
+
+          <!-- VIP Stakes Rooms -->
+          <div class="section-heading">
+            <span>Table Stakes Rooms</span>
+            <span class="section-hint">Unlocked by Peak Bankroll</span>
+          </div>
+          <div id="roomsList" class="rooms-strip"></div>
+
+          <!-- Game Modes Picker -->
+          <div class="section-heading" style="margin-top: 14px;">
+            <span>Choose Game Mode</span>
+            <button id="btnOpenAllRules" class="text-link-btn" type="button">All Situations ?</button>
+          </div>
+          <div id="modesList" class="modes-grid"></div>
+        </div>
+
+        <div class="modal-footer">
+          <button id="btnPlaySelected" class="ctrl-btn ctrl-primary w-full" type="button">Play Selected Table</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ VISUAL ? RULE GUIDE MODAL ============ -->
+    <div id="guideModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+      <div class="modal-sheet modal-sheet-tall">
+        <div class="modal-header">
+          <div>
+            <h2 id="guideTitle" class="modal-title">Rule Guide</h2>
+            <p id="guideTagline" class="modal-subtitle"></p>
+          </div>
+          <button id="btnCloseGuide" class="modal-close" type="button" aria-label="Close">×</button>
+        </div>
+        <div class="guide-tabs">
+          <button id="tabGuideMode" class="guide-tab active" type="button">This Mode</button>
+          <button id="tabGuideAll" class="guide-tab" type="button">All Situations</button>
+        </div>
+        <div class="modal-scroll" id="guideContent"></div>
+        <div class="modal-footer">
+          <button id="btnGuideGotIt" class="ctrl-btn ctrl-primary w-full" type="button">Got It</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ CUSTOM RULES BUILDER MODAL ============ -->
+    <div id="customModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="customTitle">
+      <div class="modal-sheet modal-sheet-tall">
+        <div class="modal-header">
+          <div>
+            <h2 id="customTitle" class="modal-title">Custom Rules Builder</h2>
+            <p class="modal-subtitle">Estimated House Edge: <strong id="customEdgeBadge" class="gold-text">0.40%</strong></p>
+          </div>
+          <button id="btnCloseCustom" class="modal-close" type="button" aria-label="Close">×</button>
+        </div>
+        <div class="modal-scroll" id="customForm"></div>
+        <div class="modal-footer">
+          <button id="btnSaveCustom" class="ctrl-btn ctrl-primary w-full" type="button">Save & Play Custom Table</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ SETTINGS & STATS MODAL ============ -->
+    <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="modal-sheet modal-sheet-tall">
+        <div class="modal-header">
+          <div>
+            <h2 id="settingsTitle" class="modal-title">Table Settings</h2>
+            <p class="modal-subtitle">Theme, Cards, Layout & Career Stats</p>
+          </div>
+          <button id="btnCloseSettings" class="modal-close" type="button" aria-label="Close">×</button>
+        </div>
+        <div class="guide-tabs">
+          <button id="tabSettingsMain" class="guide-tab active" type="button">Appearance & Play</button>
+          <button id="tabSettingsStats" class="guide-tab" type="button">Career Stats</button>
+        </div>
+        <div class="modal-scroll" id="settingsContent"></div>
+      </div>
+    </div>
+
+    <!-- ============ FREE HOUSE REBUY MODAL ============ -->
+    <div id="rebuyModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="rebuyTitle">
+      <div class="modal-sheet modal-sheet-compact">
+        <div class="modal-header">
+          <h2 id="rebuyTitle" class="modal-title">Out of Table Chips</h2>
+        </div>
+        <p class="rebuy-copy" id="rebuyCopy">Your bankroll is below this room's minimum bet. Grab a complimentary house rebuy—no ads, no timers, free forever.</p>
+        <div class="prompt-btn-row" style="margin-top: 12px;">
+          <button id="btnRebuySwitchRoom" class="ctrl-btn ctrl-ghost hidden" type="button">Lower Room</button>
+          <button id="btnAcceptRebuy" class="ctrl-btn ctrl-primary" type="button">Free Rebuy +$1,000</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/ui/app.js?v=5"></script>
+</body>
+</html>

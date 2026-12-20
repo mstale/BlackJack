@@ -1,0 +1,12 @@
+{
+  "name": "monte-carlo-blackjack-pwa",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Local offline-first iPhone casino Blackjack PWA (zero ads, zero Apple ID required).",
+  "scripts": {
+    "icons": "node scripts/generate-icons.mjs",
+    "test": "node --test tests/engine.test.mjs",
+    "start": "node scripts/serve.mjs"
+  }
+}
